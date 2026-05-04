@@ -1,5 +1,5 @@
 # llvm-gif
-`llvm-gif` is a small LLVM obfuscation.
+`llvm-gif` is a small LLVM obfuscation pass for CTF-style license checkers.
 It replaces selected `i32` equality comparisons with comparisons against an
 embedded GIF-like blob.
 
