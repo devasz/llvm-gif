@@ -1,7 +1,7 @@
-# motion-lock
-`motion-lock` is a small LLVM obfuscation.
+# llvm-gif
+`llvm-gif` is a small LLVM obfuscation.
 It replaces selected `i32` equality comparisons with comparisons against an
-embedded motion blob.
+embedded GIF-like blob.
 
 The protected binary no longer stores the checked constant as a plain integer.
 Instead, the pass renders the constant into a deterministic multi-frame visual
@@ -13,7 +13,7 @@ a runtime comparator.
 ```text
 source.c
   -> LLVM IR
-  -> motion-lock pass
+  -> llvm-gif pass
   -> linked runtime
   -> stripped challenge binary
 ```
@@ -30,7 +30,7 @@ rotation, color variation, and outline color are derived from the complete
 The embedded container format is intentionally small:
 
 ```text
-MVID
+MGIF
 u32 version
 u32 frame_count
 repeat frame_count:
@@ -61,22 +61,22 @@ make challenge
 Output:
 
 ```text
-dist/motion-checker
+dist/llvm-gif-checker
 ```
 
 Run:
 
 ```bash
-./dist/motion-checker MOTION-A7F09C3D
+./dist/llvm-gif-checker MOTION-A7F09C3D
 ```
 
 ## Manual Usage
 
 ```bash
 clang -O0 -emit-llvm -S -o code.ll code.c
-make motion-lock.so motion_runtime.bc lodepng.bc
-opt -load-pass-plugin=./motion-lock.so -passes=motion-lock -o obfuscated.bc code.ll
-llvm-link obfuscated.bc lodepng.bc motion_runtime.bc -o linked.bc
+make llvm-gif.so gif_runtime.bc lodepng.bc
+opt -load-pass-plugin=./llvm-gif.so -passes=llvm-gif -o obfuscated.bc code.ll
+llvm-link obfuscated.bc lodepng.bc gif_runtime.bc -o linked.bc
 clang++ -O2 linked.bc -o protected
 ```
 

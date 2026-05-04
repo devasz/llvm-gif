@@ -480,13 +480,13 @@ std::vector<uint8_t> render_i32_motion_blob(uint32_t value) {
 // LLVM Pass
 //==============================================================================
 
-struct MotionLockPass : public PassInfoMixin<MotionLockPass> {
+struct LLVMGifPass : public PassInfoMixin<LLVMGifPass> {
     PreservedAnalyses run(Module &M, ModuleAnalysisManager &) {
         std::vector<ICmpInst *> ToTransform;
 
         for (Function &F : M) {
             if (F.isDeclaration()) continue;
-            if (F.getName().contains("lodepng") || F.getName().contains("motion_blob_eq"))
+            if (F.getName().contains("lodepng") || F.getName().contains("llvm_gif_blob_eq"))
                 continue;
 
             for (BasicBlock &BB : F) {
@@ -517,7 +517,7 @@ struct MotionLockPass : public PassInfoMixin<MotionLockPass> {
             }
         }
 
-        errs() << "motion-lock: Found " << ToTransform.size() << " i32 comparisons to transform\n";
+        errs() << "llvm-gif: Found " << ToTransform.size() << " i32 comparisons to transform\n";
 
         for (ICmpInst *ICI : ToTransform) {
             transformComparison(M, ICI);
@@ -545,10 +545,10 @@ private:
         Type *I32Ty = Type::getInt32Ty(Ctx);
         Type *I8PtrTy = PointerType::get(I8Ty, 0);
 
-        // Generate motion blob at compile time
+        // Generate GIF-like blob at compile time
         std::vector<uint8_t> motionData = render_i32_motion_blob(ConstVal);
 
-        // Embed motion blob as global constant
+        // Embed GIF-like blob as global constant
         ArrayType *MotionArrayTy = ArrayType::get(I8Ty, motionData.size());
         std::vector<Constant *> MotionBytes;
         for (uint8_t b : motionData)
@@ -558,9 +558,9 @@ private:
             M, MotionArrayTy, true, GlobalValue::PrivateLinkage, MotionInit, "motion_blob");
 
         // Get or declare compare function
-        // int motion_blob_eq_i32(uint32_t value, const uint8_t* blob, uint32_t blobSize)
+        // int llvm_gif_blob_eq_i32(uint32_t value, const uint8_t* blob, uint32_t blobSize)
         FunctionType *CmpFnTy = FunctionType::get(I32Ty, {I32Ty, I8PtrTy, I32Ty}, false);
-        FunctionCallee CmpFn = M.getOrInsertFunction("motion_blob_eq_i32", CmpFnTy);
+        FunctionCallee CmpFn = M.getOrInsertFunction("llvm_gif_blob_eq_i32", CmpFnTy);
 
         IRBuilder<> Builder(ICI);
 
@@ -580,14 +580,14 @@ private:
     }
 };
 
-PassPluginLibraryInfo getMotionLockPassPluginInfo() {
-    return {LLVM_PLUGIN_API_VERSION, "motion-lock", LLVM_VERSION_STRING,
+PassPluginLibraryInfo getLLVMGifPassPluginInfo() {
+    return {LLVM_PLUGIN_API_VERSION, "llvm-gif", LLVM_VERSION_STRING,
             [](PassBuilder &PB) {
                 PB.registerPipelineParsingCallback(
                     [](StringRef Name, ModulePassManager &MPM,
                        ArrayRef<PassBuilder::PipelineElement>) {
-                        if (Name == "motion-lock") {
-                            MPM.addPass(MotionLockPass());
+                        if (Name == "llvm-gif") {
+                            MPM.addPass(LLVMGifPass());
                             return true;
                         }
                         return false;
@@ -596,7 +596,7 @@ PassPluginLibraryInfo getMotionLockPassPluginInfo() {
 }
 
 extern "C" LLVM_ATTRIBUTE_WEAK ::llvm::PassPluginLibraryInfo llvmGetPassPluginInfo() {
-    return getMotionLockPassPluginInfo();
+    return getLLVMGifPassPluginInfo();
 }
 
 } // namespace

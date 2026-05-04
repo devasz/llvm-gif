@@ -5,7 +5,7 @@
 #include <vector>
 
 //==============================================================================
-// Configuration - must match motion-lock.cpp
+// Configuration - must match llvm-gif.cpp
 //==============================================================================
 
 #ifndef GLYPH_SIZE
@@ -470,7 +470,7 @@ std::vector<uint8_t> render_i32_motion_blob(uint32_t value) {
 
 bool parse_motion_frame(const uint8_t* blob, uint32_t blobSize, uint32_t targetFrame,
                         const uint8_t*& frameData, uint32_t& frameSize) {
-    if (blobSize < 12 || memcmp(blob, "MVID", 4) != 0) {
+    if (blobSize < 12 || memcmp(blob, "MGIF", 4) != 0) {
         return false;
     }
 
@@ -504,11 +504,11 @@ bool parse_motion_frame(const uint8_t* blob, uint32_t blobSize, uint32_t targetF
 } // namespace
 
 //==============================================================================
-// Motion comparison function called at runtime
+// GIF-like blob comparison function called at runtime
 // Returns 1 if match, 0 if mismatch
 //==============================================================================
 
-extern "C" int motion_blob_eq_i32(uint32_t value, const uint8_t* expectedBlob, uint32_t expectedBlobSize) {
+extern "C" int llvm_gif_blob_eq_i32(uint32_t value, const uint8_t* expectedBlob, uint32_t expectedBlobSize) {
     // Render the runtime value
     std::vector<uint8_t> runtimeBlob = render_i32_motion_blob(value);
 

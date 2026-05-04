@@ -39,8 +39,8 @@ if [[ "$bin" == *dist/* ]]; then
     exit 1
   fi
 
-  if ! grep -aob 'MVID' "$bin" >/dev/null; then
-    echo "challenge binary does not contain motion blob marker" >&2
+  if ! grep -aob 'MGIF' "$bin" >/dev/null; then
+    echo "challenge binary does not contain GIF-like blob marker" >&2
     exit 1
   fi
 fi
